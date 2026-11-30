@@ -15,6 +15,13 @@ export interface Profile {
   updated_at: string
 }
 
+export interface NotificationPreferences {
+  user_id: string
+  email_due_reminders: boolean
+  days_before: number
+  updated_at: string
+}
+
 export interface Dependent {
   id: string
   user_id: string
