@@ -339,7 +339,7 @@ export default function ProfilePage() {
           </div>
 
           {/* Form D - Due date reminders */}
-          <div className="glass p-6 rounded-2xl border border-border space-y-4">
+          <div id="due-reminders" className="glass p-6 rounded-2xl border border-border space-y-4 scroll-mt-24">
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-primary/10 border border-primary/25">
                 <Bell className="w-5 h-5 text-primary" aria-hidden="true" />
