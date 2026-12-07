@@ -127,6 +127,12 @@ export const emergencyFundGoalSchema = z.object({
 })
 export type EmergencyFundGoalFormValues = z.infer<typeof emergencyFundGoalSchema>;
 
+export const notificationPreferencesSchema = z.object({
+  email_due_reminders: z.boolean(),
+  days_before: z.number().int().min(0).max(15),
+});
+export type NotificationPreferencesFormValues = z.infer<typeof notificationPreferencesSchema>;
+
 export const emergencyFundContributionSchema = z.object({
   amount: z.number().min(0.01, 'O valor deve ser maior que zero'),
   type: z.enum(['deposit', 'withdrawal']).default('deposit'),

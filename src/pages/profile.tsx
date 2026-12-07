@@ -5,11 +5,13 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { supabase } from '../lib/supabase';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '../components/ui/form';
 import { toast } from 'sonner';
-import { Loader2, Camera, Trash2, Lock, Eye, EyeOff, CheckCircle } from 'lucide-react';
+import { Loader2, Camera, Trash2, Lock, Eye, EyeOff, CheckCircle, Bell } from 'lucide-react';
 import { PageHeader } from '../components/shared/page-header';
 import { useProfileStore } from '@/store/profile-store';
+import { useNotificationPreferences } from '@/hooks/use-notification-preferences';
 import { 
   usernameSchema, 
   emailSchema, 
@@ -185,6 +187,25 @@ export default function ProfilePage() {
     return { score, label: labels[score - 1] ?? '', color: colors[score - 1] ?? '' };
   };
 
+  const {
+    preferences: reminderPreferences,
+    loading: remindersLoading,
+    saving: remindersSaving,
+    save: saveReminders,
+  } = useNotificationPreferences();
+
+  const remindersEnabled = reminderPreferences?.email_due_reminders ?? true;
+  const reminderDaysBefore = reminderPreferences?.days_before ?? 3;
+
+  const handleReminders = async (input: { email_due_reminders?: boolean; days_before?: number }) => {
+    try {
+      await saveReminders(input);
+      toast.success('Preferências de lembrete atualizadas.');
+    } catch (err: any) {
+      toast.error(err.message || 'Erro ao salvar os lembretes.');
+    }
+  };
+
   const pwdStrength = getPasswordStrength(watchedPassword);
 
   return (
@@ -315,6 +336,72 @@ export default function ProfilePage() {
                 </div>
               </form>
             </Form>
+          </div>
+
+          {/* Form D - Due date reminders */}
+          <div id="due-reminders" className="glass p-6 rounded-2xl border border-border space-y-4 scroll-mt-24">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-primary/10 border border-primary/25">
+                <Bell className="w-5 h-5 text-primary" aria-hidden="true" />
+              </div>
+              <div>
+                <h3 className="text-lg font-semibold text-foreground">Lembretes de vencimento</h3>
+                <p className="text-sm text-muted-foreground">
+                  Um e-mail diário com contas e faturas vencidas ou perto de vencer, enviado para {userEmail}.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-muted/50 p-3">
+              <div>
+                <p className="text-sm font-medium text-foreground">Avisar por e-mail</p>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  No máximo um e-mail por dia, e só quando houver algo para avisar.
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={remindersEnabled}
+                aria-label="Lembretes de vencimento por e-mail"
+                disabled={remindersLoading || remindersSaving}
+                onClick={() => handleReminders({ email_due_reminders: !remindersEnabled })}
+                className={`relative w-10 h-6 rounded-full transition-all duration-200 shrink-0 disabled:opacity-50 ${remindersEnabled ? 'bg-amber-500' : 'bg-muted'}`}
+              >
+                <span
+                  className={`absolute top-1 w-4 h-4 rounded-full bg-card border border-foreground transition-all duration-200 ${remindersEnabled ? 'left-5' : 'left-1'}`}
+                />
+              </button>
+            </div>
+
+            {remindersEnabled && (
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <p className="text-sm font-medium text-foreground">Antecedência do aviso</p>
+                  <p className="text-xs text-muted-foreground">Quantos dias antes do vencimento o e-mail deve sair.</p>
+                </div>
+                <Select
+                  value={String(reminderDaysBefore)}
+                  onValueChange={(value) => handleReminders({ days_before: Number(value) })}
+                  disabled={remindersLoading || remindersSaving}
+                >
+                  <SelectTrigger className="w-full sm:w-36">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {[1, 3, 5, 7].map((days) => (
+                      <SelectItem key={days} value={String(days)}>
+                        {days} dia{days > 1 ? 's' : ''}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
+            {reminderPreferences === null && !remindersLoading && (
+              <p className="text-xs text-muted-foreground">Os lembretes começam ativados; desative quando quiser.</p>
+            )}
           </div>
 
           {/* Form C - Password */}
